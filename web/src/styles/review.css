@@ -25,7 +25,7 @@
 .grid { display: grid; }
 .pad { padding: 18px; }
 .mt-sm { margin-top: 8px; } .mb-sm { margin-bottom: 8px; }
-.block { display: block; }
+.block:not(.btn) { display: block; }
 .ok { color: var(--green-ink); } .bad { color: var(--red-ink); }
 .nowrap { white-space: nowrap; } .num { font-variant-numeric: tabular-nums; } .pos-rel { position: relative; display: inline-flex; }
 .two-col { align-items: start; }
