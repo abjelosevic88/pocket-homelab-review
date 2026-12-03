@@ -63,15 +63,16 @@ type Review struct {
 	SourceLabel string `json:"source_label"`
 
 	// Joined / derived, read-only.
-	Participants []Participant `json:"participants"`
-	Revisions    []Revision    `json:"revisions"`
-	MyRole       string        `json:"my_role"`
-	OpenIssues   int           `json:"open_issues"`
-	OpenThreads  int           `json:"open_threads"`
-	Threads      int           `json:"threads"`
-	OpenTasks    int           `json:"open_tasks"`
-	PageCount    int           `json:"page_count"`
-	LastActivity string        `json:"last_activity"`
+	Participants []Participant   `json:"participants"`
+	Revisions    []Revision      `json:"revisions"`
+	References   []ReferenceFile `json:"references"` // helper files, not under review
+	MyRole       string          `json:"my_role"`
+	OpenIssues   int             `json:"open_issues"`
+	OpenThreads  int             `json:"open_threads"`
+	Threads      int             `json:"threads"`
+	OpenTasks    int             `json:"open_tasks"`
+	PageCount    int             `json:"page_count"`
+	LastActivity string          `json:"last_activity"`
 }
 
 // Locked reports whether the review is finished, so comments and tasks are read-only.

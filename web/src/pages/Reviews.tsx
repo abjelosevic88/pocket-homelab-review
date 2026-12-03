@@ -8,6 +8,7 @@ import { Empty, Field, Loading, Modal, PageHeader, Segmented, useAsync, useDebou
 import { Icon } from '../components/icons'
 import { Avatar } from '../components/people'
 import { announceChange, openNewReview } from '../components/Layout'
+import { FilesDrop, uploadReferences } from '../components/References'
 import { countPages, isPdf, PdfDrop, PersonInvite, PersonPicker, RoleBadge, RoleSelect, StatusBadge, SourceChip } from '../components/review-bits'
 
 type Filter = 'open' | 'closed' | ''
@@ -96,6 +97,7 @@ export function NewReview({ onClose }: { onClose: () => void }) {
   const [file, setFile] = useState<File | null>(null)
   const [pages, setPages] = useState(0)
   const [people, setPeople] = useState<PersonInvite[]>([])
+  const [refs, setRefs] = useState<File[]>([])
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
 
@@ -112,7 +114,8 @@ export function NewReview({ onClose }: { onClose: () => void }) {
     setBusy(true)
     try {
       const rv = await api.post<Review>(`${V1}/reviews`, { ...f, people })
-      await upload<Revision>(`${V1}/reviews/${rv.id}/revisions`, { file, page_count: String(pages) }, setProgress)
+      await upload<Revision>(`${V1}/reviews/${rv.id}/revisions`, { file, page_count: String(pages) }, p => setProgress(refs.length ? p * 0.8 : p))
+      if (refs.length) await uploadReferences(rv.id, refs, '', p => setProgress(0.8 + p * 0.2), msg => toast(msg, 'err'))
       toast('Review created')
       announceChange()
       onClose()
@@ -137,6 +140,9 @@ export function NewReview({ onClose }: { onClose: () => void }) {
               <button type="button" className="btn ghost icon-only sm" aria-label={`Remove ${label(p)}`} onClick={() => setPeople(ps => ps.filter((_, j) => j !== i))}><Icon name="x" size={15} /></button></li>
           ))}</ul>}
           <PersonPicker users={users} exclude={[user!.id, ...people.map(p => p.user_id || 0)]} onAdd={p => setPeople(ps => [...ps, p])} />
+        </Field>
+        <Field group label="Reference files" help="Optional. Guidelines, checklists or templates for the reviewers — shown with the review, not reviewed themselves. You can add more later.">
+          <FilesDrop files={refs} onPick={fs => setRefs(fs.slice(0, 30))} disabled={busy} />
         </Field>
         {busy && <div className="bar lg"><span className="fill" style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
         <div className="form-actions"><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="submit" className="btn primary" disabled={busy || !file}>{busy ? `Uploading… ${Math.round(progress * 100)}%` : 'Create review'}</button></div>

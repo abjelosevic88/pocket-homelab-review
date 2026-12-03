@@ -141,7 +141,7 @@ func (s *Store) UserCounts(ctx context.Context, userID int64) map[string]int {
 // Counts returns box-wide row counts per table for the operator's /metrics.
 func (s *Store) Counts(ctx context.Context) map[string]int {
 	out := map[string]int{}
-	for _, t := range []string{"reviews", "revisions", "participants", "comments", "tasks", "events", "reading_sessions", "users", "api_tokens"} {
+	for _, t := range []string{"reviews", "revisions", "reference_files", "participants", "comments", "tasks", "events", "reading_sessions", "users", "api_tokens"} {
 		var n int
 		if err := s.DB.QueryRowContext(ctx, `SELECT COUNT(1) FROM `+t).Scan(&n); err == nil {
 			out[t] = n

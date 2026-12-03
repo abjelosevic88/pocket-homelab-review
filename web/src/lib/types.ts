@@ -24,6 +24,20 @@ export interface Revision {
   created_at: string
 }
 
+/** A helper file that goes with a review (guidelines, checklist): read alongside, not reviewed. */
+export interface ReferenceFile {
+  id: number
+  review_id: number
+  filename: string
+  mime: string
+  size: number
+  sha256: string
+  note: string
+  uploaded_by: number
+  uploader_name: string
+  created_at: string
+}
+
 export interface Participant {
   review_id: number
   user_id: number
@@ -63,6 +77,7 @@ export interface Review {
   source_label: string
   participants: Participant[]
   revisions: Revision[]
+  references: ReferenceFile[]
   my_role: Role
   open_issues: number
   open_threads: number

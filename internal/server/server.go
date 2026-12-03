@@ -196,6 +196,8 @@ func (s *Server) Router() http.Handler {
 			r.Get("/export.zip", s.handleExportZip)
 			r.Post("/import", s.handleImportZip)
 			r.With(s.withReview).Get("/reviews/{rid}/revisions/{vid}/file", s.handleRevisionFile)
+			r.With(s.withReview).Post("/reviews/{rid}/references", s.handleUploadReference)
+			r.With(s.withReview).Get("/reviews/{rid}/references/{fid}/file", s.handleReferenceFile)
 		})
 
 		r.Group(func(r chi.Router) {
@@ -235,6 +237,8 @@ func (s *Server) Router() http.Handler {
 					r.Get("/presence", s.handlePresence)
 
 					r.Put("/revisions/{vid}/pages", s.handleSetPageCount)
+					r.Put("/references/{fid}", s.handleUpdateReference)
+					r.Delete("/references/{fid}", s.handleDeleteReference)
 
 					r.Post("/participants", s.handleAddParticipant)
 					r.Put("/participants/{uid}", s.handleUpdateParticipant)

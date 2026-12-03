@@ -15,9 +15,10 @@ import { countPages, isPdf, PdfDrop, PersonPicker, RoleBadge, RoleSelect, Severi
 import { Select } from '../components/Select'
 import { AttachButton, AttachStrip, CommentImages, useImageAttach } from '../components/attachments'
 import { MentionText, MentionTextarea } from '../components/mentions'
+import { References } from '../components/References'
 import { EVERYONE, parsePeopleSel, PeopleFilter, PeopleSel, PersonOption, personShown } from '../components/PeopleFilter'
 
-type Tab = 'threads' | 'tasks' | 'people' | 'log'
+type Tab = 'threads' | 'tasks' | 'files' | 'people' | 'log'
 
 export default function ReviewPage() {
   const { id } = useParams()
@@ -172,6 +173,8 @@ export default function ReviewPage() {
             {review.open_issues > 0 && <span className="badge sev-major">{plural(review.open_issues, 'open issue')}</span>}
             {!isCurrent && <span className="badge warn">Viewing an older revision</span>}
             <SourceChip review={review} />
+            {review.references?.length > 0 && <button type="button" className="badge ref-chip" onClick={() => setTab('files')} title="Guidelines, checklists and other helper files for this review">
+              <Icon name="paperclip" size={11} />{plural(review.references.length, 'reference file')}</button>}
           </div>
         </div>
         <div className="head-live">
@@ -208,7 +211,7 @@ export default function ReviewPage() {
         </div>
         <aside className="review-side">
           <div className="tabs side-tabs" role="tablist">
-            {([['threads', 'Threads', review.open_threads], ['tasks', 'Tasks', review.open_tasks], ['people', 'People', 0], ['log', 'Log', 0]] as [Tab, string, number][]).map(([t, l, n]) => (
+            {([['threads', 'Threads', review.open_threads], ['tasks', 'Tasks', review.open_tasks], ['files', 'Files', review.references?.length ?? 0], ['people', 'People', 0], ['log', 'Log', 0]] as [Tab, string, number][]).map(([t, l, n]) => (
               <button key={t} type="button" role="tab" aria-selected={tab === t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)} title={l}>{l}{n > 0 && <span className="badge">{n}</span>}</button>
             ))}
           </div>
@@ -221,6 +224,7 @@ export default function ReviewPage() {
                 reload={() => { loadThreads(); loadReview() }} onTask={c => setTaskFrom(c)} locked={threadsLocked} tasksLocked={locked} tasks={tasks} onOpenTasks={() => setTab('tasks')} />
             </>}
             {tab === 'tasks' && <Tasks review={review} tasks={tasks} threads={threads} locked={locked} onNew={() => setTaskFrom(null)} reload={() => { loadTasks(); loadReview() }} onOpenThread={t => select(t)} />}
+            {tab === 'files' && <References review={review} reload={loadReview} />}
             {tab === 'people' && <People review={review} live={live.people} reload={loadReview} />}
             {tab === 'log' && <Log rid={rid} tick={logTick} review={review} onOpenThread={cid => { const t = threads.find(x => x.id === cid || x.replies?.some(r => r.id === cid)); if (t) select(t) }} />}
           </div>
@@ -594,7 +598,7 @@ function People({ review, live, reload }: { review: Review; live: { user_id: num
 
 // ---------- log ----------
 
-const KIND_GROUPS = [['', 'Everything'], ['comment', 'Comments'], ['issue', 'Issues'], ['task', 'Tasks'], ['verdict', 'Verdicts'], ['review', 'Review'], ['participant', 'People'], ['revision', 'Revisions'], ['session', 'Sessions']]
+const KIND_GROUPS = [['', 'Everything'], ['comment', 'Comments'], ['issue', 'Issues'], ['task', 'Tasks'], ['verdict', 'Verdicts'], ['review', 'Review'], ['participant', 'People'], ['revision', 'Revisions'], ['reference', 'Reference files'], ['session', 'Sessions']]
 
 function Log({ rid, tick, review, onOpenThread }: { rid: number; tick: number; review: Review; onOpenThread: (cid: number) => void }) {
   const [kind, setKind] = useState('')

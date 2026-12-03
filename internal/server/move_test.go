@@ -172,6 +172,8 @@ func TestMoveReviewsOutAndIn(t *testing.T) {
 	must(t, code, 201, "issue")
 	code, _ = h.do("olga", "POST", p("/comments"), map[string]any{"body": "Will fix", "parent_id": issue["id"]})
 	must(t, code, 201, "reply")
+	code, _ = h.uploadReference("olga", rid, "Checklist.txt", []byte("1. totals\n2. dates"), "Use this")
+	must(t, code, 201, "reference file")
 
 	code, out := h.moveRaw("pcx_olga_export", "GET", "/api/v1/export.zip", "", nil)
 	if code != 200 {
@@ -190,7 +192,7 @@ func TestMoveReviewsOutAndIn(t *testing.T) {
 	}
 
 	first := h.moveImport("pcx_adam_import", out)
-	if first["reviews"] != 1.0 || first["revisions"] != 1.0 || first["comments"] != 2.0 {
+	if first["reviews"] != 1.0 || first["revisions"] != 1.0 || first["comments"] != 2.0 || first["references"] != 1.0 {
 		t.Fatalf("first import: %v", first)
 	}
 	second := h.moveImport("pcx_adam_import", out)
@@ -208,6 +210,13 @@ func TestMoveReviewsOutAndIn(t *testing.T) {
 	}
 	code, _ = h.do("adam", "GET", fmt.Sprintf("/reviews/%d/revisions/%d/file", mine[0].ID, mine[0].CurrentRevisionID), nil)
 	must(t, code, 200, "the imported document opens")
+	if refs := mine[0].References; len(refs) != 1 || refs[0].Filename != "Checklist.txt" || refs[0].Note != "Use this" {
+		t.Fatalf("imported reference files: %+v", refs)
+	}
+	res, body := h.fetch("adam", fmt.Sprintf("/reviews/%d/references/%d/file", mine[0].ID, mine[0].References[0].ID))
+	if res.StatusCode != 200 || body != "1. totals\n2. dates" {
+		t.Fatalf("imported reference file: %d %q", res.StatusCode, body)
+	}
 	olgas, _ := h.st.ListReviews(ctx, store.ReviewFilter{UserID: h.ids["olga"]})
 	if len(olgas) != 1 {
 		t.Fatalf("olga has %d reviews", len(olgas))

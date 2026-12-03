@@ -37,23 +37,24 @@ type moveDoc struct {
 }
 
 type moveReview struct {
-	Title           string         `json:"title"`
-	Description     string         `json:"description"`
-	Kind            string         `json:"kind"`
-	Status          string         `json:"status"`
-	DueDate         string         `json:"due_date"`
-	RequireResolved bool           `json:"require_resolved"`
-	StartedAt       *string        `json:"started_at"`
-	DecidedAt       *string        `json:"decided_at"`
-	CreatedAt       string         `json:"created_at"`
-	SourceApp       string         `json:"source_app,omitempty"`
-	SourceURL       string         `json:"source_url,omitempty"`
-	SourceLabel     string         `json:"source_label,omitempty"`
-	People          []movePerson   `json:"people"`
-	Revisions       []moveRevision `json:"revisions"`
-	Images          []moveImage    `json:"images,omitempty"`
-	Comments        []moveComment  `json:"comments"`
-	Tasks           []moveTask     `json:"tasks,omitempty"`
+	Title           string          `json:"title"`
+	Description     string          `json:"description"`
+	Kind            string          `json:"kind"`
+	Status          string          `json:"status"`
+	DueDate         string          `json:"due_date"`
+	RequireResolved bool            `json:"require_resolved"`
+	StartedAt       *string         `json:"started_at"`
+	DecidedAt       *string         `json:"decided_at"`
+	CreatedAt       string          `json:"created_at"`
+	SourceApp       string          `json:"source_app,omitempty"`
+	SourceURL       string          `json:"source_url,omitempty"`
+	SourceLabel     string          `json:"source_label,omitempty"`
+	People          []movePerson    `json:"people"`
+	Revisions       []moveRevision  `json:"revisions"`
+	Images          []moveImage     `json:"images,omitempty"`
+	References      []moveReference `json:"references,omitempty"`
+	Comments        []moveComment   `json:"comments"`
+	Tasks           []moveTask      `json:"tasks,omitempty"`
 }
 
 type movePerson struct {
@@ -80,6 +81,16 @@ type moveRevision struct {
 type moveImage struct {
 	ID        int64  `json:"id"`
 	Mime      string `json:"mime"`
+	CreatedAt string `json:"created_at"`
+	File      string `json:"file"`
+}
+
+// moveReference is a helper file that went with the review (guidelines,
+// checklists): not under review, no revisions.
+type moveReference struct {
+	Filename  string `json:"filename"`
+	Mime      string `json:"mime"`
+	Note      string `json:"note,omitempty"`
 	CreatedAt string `json:"created_at"`
 	File      string `json:"file"`
 }
@@ -165,6 +176,12 @@ func (s *Server) handleExportZip(w http.ResponseWriter, r *http.Request) {
 				files[mv.File] = filepath.Join(s.cfg.FilesDir, v.StoragePath)
 			}
 			mr.Revisions = append(mr.Revisions, mv)
+		}
+		for i, ref := range rv.References {
+			mf := moveReference{Filename: ref.Filename, Mime: ref.Mime, Note: ref.Note, CreatedAt: ref.CreatedAt,
+				File: fmt.Sprintf("%s/references/%02d%s", dir, i+1, referenceExt(ref.Filename))}
+			files[mf.File] = filepath.Join(s.cfg.FilesDir, ref.StoragePath)
+			mr.References = append(mr.References, mf)
 		}
 		threads, err := s.store.ListThreads(ctx, rv.ID)
 		if err != nil {
@@ -287,7 +304,7 @@ func (s *Server) handleImportZip(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "that is not a Pocket Review export")
 		return
 	}
-	counts := map[string]int{"reviews": 0, "revisions": 0, "comments": 0, "pictures": 0, "already": 0, "skipped": 0}
+	counts := map[string]int{"reviews": 0, "revisions": 0, "comments": 0, "pictures": 0, "references": 0, "already": 0, "skipped": 0}
 	for _, mr := range doc.Reviews {
 		mr.Title = strings.TrimSpace(mr.Title)
 		if mr.Title == "" || mr.CreatedAt == "" {
@@ -308,6 +325,7 @@ func (s *Server) handleImportZip(w http.ResponseWriter, r *http.Request) {
 		counts["revisions"] += n["revisions"]
 		counts["comments"] += n["comments"]
 		counts["pictures"] += n["pictures"]
+		counts["references"] += n["references"]
 	}
 	writeJSON(w, http.StatusOK, counts)
 }
@@ -405,6 +423,31 @@ func (s *Server) importReview(r *http.Request, u *store.User, mr moveReview, ent
 		}
 		picID[mi.ID] = im.ID
 		counts["pictures"]++
+	}
+	for _, mf := range mr.References {
+		f := entries[mf.File]
+		if f == nil {
+			continue
+		}
+		data, err := readZipFile(f, limit)
+		if err != nil {
+			return nil, err
+		}
+		name := cleanFilename(mf.Filename, "file")
+		sum, rel, err := s.writeMoved(dir, "ref", data, referenceExt(name))
+		if err != nil {
+			return nil, err
+		}
+		head := data
+		if len(head) > 512 {
+			head = head[:512]
+		}
+		ref := &store.ReferenceFile{ReviewID: rv.ID, Filename: name, Mime: referenceMime(name, head), Size: int64(len(data)), SHA256: sum,
+			StoragePath: rel, Note: mf.Note, UploadedBy: u.ID, CreatedAt: mf.CreatedAt}
+		if err := s.store.AddReference(ctx, ref); err != nil {
+			return nil, err
+		}
+		counts["references"]++
 	}
 	// writers who have an account here keep their comments; the others' carry their name
 	writer := map[string]int64{}

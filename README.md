@@ -22,6 +22,7 @@ Peer review tools like SmartBear Collaborator are built for enterprises and pric
 - **Tasks.** Turn any thread into a task with an assignee and a due date, or add one directly. *Tasks* lists everything assigned to you across reviews.
 - **Revisions.** Upload v2, v3…: open threads carry over, everyone's verdict is cleared so they look again, and older revisions stay viewable with their own threads.
 - **Compare revisions.** Any two revisions side by side: words taken out are red on the left, words put in are green on the right, with a count and *next / previous change*. One zoom for both sides, and scrolling one side keeps the other on the same text (or turn sync off). On a phone the two sides take turns.
+- **Reference files.** Guidelines, checklists, templates or an earlier contract go with the review in its **Files** tab (or straight from *New review*). Any kind of file; reviewers open or download them while they read. They are helpers, not under review: no revisions, no comments, no compare. The owner and approvers add them; the owner or whoever added one renames or removes it.
 - **Zoom like a viewer.** Ctrl/⌘ + scroll wheel or a trackpad pinch zooms around the pointer; pages redraw sharp once you stop.
 - **Mention people.** Type `@` in a thread, a reply or an edit and pick someone on the review from the list (or `@everyone`). `@sani`, a full name or the part of an email before the @ all work. Mentions are highlighted, yours stand out, and the person is notified.
 - **Edit what you wrote.** The ⋯ next to your own comment or reply edits or deletes it, even with the thread folded; an edited message says so.
@@ -87,6 +88,7 @@ Roles in detail:
 | Comment, raise issues, reply, add tasks | ✓ | ✓ | ✓ | |
 | Resolve / reject **any** thread | ✓ | ✓ | own threads | |
 | Verdict | decides when there is no approver | **decides** | finishes | |
+| Add reference files (guidelines, checklists) | ✓ | ✓ | | |
 | Upload revisions, manage people, start / cancel / reopen, delete | ✓ | | | |
 
 ## Pocket Core

@@ -176,6 +176,9 @@ func (s *Store) fillReview(ctx context.Context, r *Review) error {
 	if r.Revisions, err = s.ListRevisions(ctx, r.ID); err != nil {
 		return err
 	}
+	if r.References, err = s.ListReferences(ctx, r.ID); err != nil {
+		return err
+	}
 	for _, rv := range r.Revisions {
 		if rv.ID == r.CurrentRevisionID {
 			r.PageCount = rv.PageCount

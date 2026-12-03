@@ -547,3 +547,18 @@ a.crumb { text-decoration: none !important; }
 .notif-kind { position: absolute; right: -4px; bottom: -3px; width: 15px; height: 15px; border-radius: 50%; background: var(--raised); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 0 0 1px var(--border); }
 .avatar.sys { background: var(--hover); color: var(--muted); display: inline-grid; place-items: center; }
 .notif-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 6px; }
+
+/* ---------- reference files (guidelines, checklists: read alongside, not reviewed) ---------- */
+.ref-list { list-style: none; margin: 0; padding: 0; }
+.ref-list li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--hairline); }
+.ref-list li:first-child { border-top: 0; }
+.ref-list .ref-ico { width: 32px; height: 32px; flex-shrink: 0; display: grid; place-items: center; border-radius: 8px; background: var(--surface-2); color: var(--muted); }
+.ref-list .ref-name { display: block; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ref-list .ref-name:hover { color: var(--accent-ink); }
+.ref-list .ref-note { margin-top: 3px; color: var(--text-2, var(--text)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.dropzone.compact { padding: 14px; }
+.badge.ref-chip { cursor: pointer; gap: 4px; border: 0; font: inherit; font-size: 11.5px; }
+.badge.ref-chip:hover { color: var(--accent-ink); }
+/* five side tabs (Threads, Tasks, Files, People, Log) fit the side column */
+.side-tabs { padding-left: 6px; padding-right: 6px; }
+.side-tabs button { padding: 6px 6px; gap: 5px; font-size: 12.5px; flex: 1 1 0; min-width: 0; }

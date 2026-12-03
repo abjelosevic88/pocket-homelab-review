@@ -95,6 +95,7 @@ const P: Record<string, string> = {
   chart: 'M3 3v18h18M7 15l4-4 3 3 5-6',
   database: 'M12 2C7 2 3 3.3 3 5v14c0 1.7 4 3 9 3s9-1.3 9-3V5c0-1.7-4-3-9-3zM3 5c0 1.7 4 3 9 3s9-1.3 9-3M3 12c0 1.7 4 3 9 3s9-1.3 9-3',
   archive: 'M21 8v13H3V8M1 3h22v5H1zM10 12h4',
+  paperclip: 'M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48',
 }
 
 export type IconName = keyof typeof P | string
