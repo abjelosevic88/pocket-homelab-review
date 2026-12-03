@@ -3,7 +3,7 @@ import { api, upload, V1 } from '../lib/api'
 import { useApp } from '../lib/app-context'
 import type { ReferenceFile, Review } from '../lib/types'
 import { ago, fmtBytes, fmtDateTime, plural } from '../lib/format'
-import { Field, MenuButton, useToast } from './ui'
+import { Field, useToast } from './ui'
 import { Icon } from './icons'
 
 // Reference files: guidelines, checklists, templates — helper files that go
@@ -12,7 +12,7 @@ import { Icon } from './icons'
 /** Types the browser shows in place (the server sends everything else as a download). */
 const VIEWABLE = new Set(['application/pdf', 'image/png', 'image/jpeg', 'image/gif', 'image/webp', 'text/plain', 'text/markdown', 'text/csv'])
 export const refUrl = (r: ReferenceFile, download = false) => `${V1}/reviews/${r.review_id}/references/${r.id}/file${download ? '?download=1' : ''}`
-export const canAddReferences = (review: Review) => (review.my_role === 'owner' || review.my_role === 'approver') && review.status !== 'cancelled'
+export const canAddReferences = (review: Review) => review.my_role !== 'observer' && review.status !== 'cancelled'
 
 function fileIcon(mime: string) {
   if (mime.startsWith('image/')) return 'image'
@@ -50,25 +50,29 @@ export function FilesDrop({ files, onPick, disabled, hint }: { files: File[]; on
   )
 }
 
-/** The review's "Files" tab. */
+/** The review's reference materials (the Reference button next to Download and Report). */
 export function References({ review, reload }: { review: Review; reload: () => void }) {
   const { user } = useApp()
   const { toast } = useToast()
-  const [files, setFiles] = useState<File[]>([])
-  const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [editing, setEditing] = useState<ReferenceFile | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
+  const input = useRef<HTMLInputElement>(null)
   const canAdd = canAddReferences(review)
   const refs = review.references ?? []
-  const canChange = (r: ReferenceFile) => review.status !== 'cancelled' && (review.my_role === 'owner' || (r.uploaded_by === user?.id && canAdd))
+  const full = refs.length >= 30
+  const canChange = (r: ReferenceFile) => review.status !== 'cancelled' && (review.my_role === 'owner' || review.my_role === 'approver' || (r.uploaded_by === user?.id && canAdd))
 
-  const save = async () => {
+  // picked or dropped files go up right away; a note can be added afterwards (pencil)
+  const add = async (files: File[]) => {
+    if (!files.length || busy) return
+    const room = 30 - refs.length
+    if (files.length > room) { toast(`Only ${room} more fit (30 per review)`, 'err'); files = files.slice(0, room) }
     setBusy(true); setProgress(0)
-    const n = await uploadReferences(review.id, files, note.trim(), setProgress, msg => toast(msg, 'err'))
+    const n = await uploadReferences(review.id, files, '', setProgress, msg => toast(msg, 'err'))
     setBusy(false)
-    if (n) toast(n === 1 ? 'Added' : `${n} files added`)
-    setFiles([]); setNote(''); reload()
+    if (n) toast(n === 1 ? `${files[0].name} added` : `${n} files added`)
+    reload()
   }
   const remove = async (r: ReferenceFile) => {
     if (!window.confirm(`Remove ${r.filename} from this review?`)) return
@@ -76,14 +80,20 @@ export function References({ review, reload }: { review: Review; reload: () => v
   }
 
   return (
-    <>
-      <p className="muted small hint"><Icon name="info" size={14} /><span>Guidelines, checklists, templates and other material to read alongside the document. They are not under review: no revisions, no comments, no compare.</span></p>
-      {refs.length === 0 && <p className="muted small">{canAdd ? 'Nothing here yet.' : 'No reference materials for this review.'}</p>}
+    <div className="grid" style={{ gap: 12 }}>
+      <div className="row wrap" style={{ gap: 10, alignItems: 'flex-start' }}>
+        <p className="muted small hint grow" style={{ margin: 0 }}><Icon name="info" size={14} /><span>Guidelines, checklists, templates and other material to read alongside the document. They are not under review: no revisions, no comments, no compare.</span></p>
+        {canAdd && <button type="button" className="btn primary" disabled={busy || full} onClick={() => input.current?.click()}><Icon name="plus" size={15} />Add files</button>}
+        <input ref={input} type="file" multiple hidden onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; add(f) }} />
+      </div>
+      {!canAdd && <div className="callout small">{review.status === 'cancelled' ? 'The review is cancelled; reopen it to change its reference materials.' : 'As an observer you can open and download these; the owner, approvers and reviewers add them.'}</div>}
+      {busy && <div className="bar"><span className="fill" style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
+      {refs.length === 0 && !canAdd && <p className="muted small">No reference materials for this review.</p>}
       {refs.length > 0 && (
         <ul className="ref-list">
           {refs.map(r => {
+            if (editing === r.id) return <li key={r.id}><EditReference r={r} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} /></li>
             const viewable = VIEWABLE.has(r.mime)
-            if (editing?.id === r.id) return <li key={r.id}><EditReference r={r} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} /></li>
             return (
               <li key={r.id}>
                 <span className="ref-ico"><Icon name={fileIcon(r.mime)} size={18} /></span>
@@ -93,30 +103,20 @@ export function References({ review, reload }: { review: Review; reload: () => v
                   <div className="muted small" title={fmtDateTime(r.created_at)}>{fmtBytes(r.size)} · {r.uploader_name || 'Someone'} · {ago(r.created_at)}</div>
                   {r.note && <div className="small ref-note">{r.note}</div>}
                 </div>
-                <a className="btn ghost icon-only sm" href={refUrl(r, true)} download={r.filename} title="Download" aria-label={`Download ${r.filename}`}><Icon name="download" size={15} /></a>
-                {canChange(r) && (
-                  <MenuButton label="More" className="btn ghost icon-only sm" align="right" width={180} items={[
-                    { label: 'Rename or edit note…', icon: 'edit', onSelect: () => setEditing(r) },
-                    { label: 'Remove', icon: 'trash', danger: true, onSelect: () => remove(r) },
-                  ]}><Icon name="more" size={15} /></MenuButton>
-                )}
+                <div className="ref-actions">
+                  <a className="btn ghost icon-only sm" href={refUrl(r, true)} download={r.filename} title="Download" aria-label={`Download ${r.filename}`}><Icon name="download" size={15} /></a>
+                  {canChange(r) && <>
+                    <button type="button" className="btn ghost icon-only sm" onClick={() => setEditing(r.id)} title="Rename or add a note" aria-label={`Rename ${r.filename}`}><Icon name="edit" size={15} /></button>
+                    <button type="button" className="btn ghost icon-only sm danger-text" onClick={() => remove(r)} title="Remove" aria-label={`Remove ${r.filename}`}><Icon name="trash" size={15} /></button>
+                  </>}
+                </div>
               </li>
             )
           })}
         </ul>
       )}
-      {canAdd && refs.length < 30 && (
-        <div className="grid mt" style={{ gap: 10 }}>
-          <FilesDrop files={files} onPick={setFiles} disabled={busy} />
-          {files.length > 0 && <>
-            <Field label="Note" help="Optional — e.g. “Use this checklist for section 4”."><input value={note} onChange={e => setNote(e.target.value)} maxLength={1000} disabled={busy} /></Field>
-            {busy && <div className="bar"><span className="fill" style={{ width: `${Math.round(progress * 100)}%` }} /></div>}
-            <div className="form-actions"><button type="button" className="btn" disabled={busy} onClick={() => { setFiles([]); setNote('') }}>Clear</button>
-              <button type="button" className="btn primary" disabled={busy} onClick={save}><Icon name="upload" size={14} />{busy ? `Adding… ${Math.round(progress * 100)}%` : files.length === 1 ? 'Add file' : `Add ${files.length} files`}</button></div>
-          </>}
-        </div>
-      )}
-    </>
+      {canAdd && !full && <FilesDrop files={[]} onPick={add} disabled={busy} hint={busy ? `adding… ${Math.round(progress * 100)}%` : 'any kind of file · or click to choose · they are added right away'} />}
+    </div>
   )
 }
 

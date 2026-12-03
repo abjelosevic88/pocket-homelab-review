@@ -557,4 +557,5 @@ a.crumb { text-decoration: none !important; }
 .ref-list .ref-name:hover { color: var(--accent-ink); }
 .ref-list .ref-note { margin-top: 3px; color: var(--text-2, var(--text)); white-space: pre-wrap; overflow-wrap: anywhere; }
 .dropzone.compact { padding: 14px; }
+.ref-list .ref-actions { display: flex; gap: 2px; flex-shrink: 0; }
 .review-head .actions .btn .badge { margin-left: 2px; }

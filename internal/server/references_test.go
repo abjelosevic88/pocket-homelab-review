@@ -53,7 +53,7 @@ func TestReferenceFiles(t *testing.T) {
 	rid := h.setup()
 	p := func(s string) string { return fmt.Sprintf("/reviews/%d%s", rid, s) }
 
-	// owner and approver add them; reviewers and observers read them
+	// owner, approver and reviewers add them; observers read them
 	code, guide := h.uploadReference("olga", rid, "Review guidelines.md", []byte("# Guidelines\n\nCheck the totals."), "Read first")
 	must(t, code, 201, "owner adds guidelines")
 	if guide["filename"] != "Review guidelines.md" || guide["note"] != "Read first" || guide["mime"] != "text/markdown" {
@@ -61,8 +61,8 @@ func TestReferenceFiles(t *testing.T) {
 	}
 	code, list := h.uploadReference("ben", rid, "checklist.xlsx", []byte("PK\x03\x04 not really a spreadsheet"), "")
 	must(t, code, 201, "approver adds a checklist")
-	code, _ = h.uploadReference("rita", rid, "mine.txt", []byte("x"), "")
-	must(t, code, 403, "reviewer adds a reference file")
+	code, ritas := h.uploadReference("rita", rid, "mine.txt", []byte("x"), "")
+	must(t, code, 201, "reviewer adds a reference file")
 	code, _ = h.uploadReference("oscar", rid, "mine.txt", []byte("x"), "")
 	must(t, code, 403, "observer adds a reference file")
 	code, _ = h.uploadReference("olga", rid, "empty.txt", nil, "")
@@ -74,13 +74,13 @@ func TestReferenceFiles(t *testing.T) {
 	code, rv := h.do("oscar", "GET", p(""), nil)
 	must(t, code, 200, "get review")
 	refs := rv["references"].([]any)
-	if len(refs) != 3 || len(rv["revisions"].([]any)) != 1 {
+	if len(refs) != 4 || len(rv["revisions"].([]any)) != 1 {
 		t.Fatalf("references %d, revisions %d", len(refs), len(rv["revisions"].([]any)))
 	}
 	if refs[0].(map[string]any)["uploader_name"] == "" {
 		t.Fatalf("no uploader name: %v", refs[0])
 	}
-	htmlID := int64(refs[2].(map[string]any)["id"].(float64))
+	htmlID := int64(refs[3].(map[string]any)["id"].(float64))
 
 	// text shows in place as plain text; HTML and spreadsheets download, sandboxed
 	res, body := h.fetch("oscar", p(fmt.Sprintf("/references/%d/file", int64(guide["id"].(float64)))))
@@ -99,17 +99,21 @@ func TestReferenceFiles(t *testing.T) {
 	res, _ = h.fetch("adam", p(fmt.Sprintf("/references/%d/file", htmlID)))
 	must(t, res.StatusCode, 404, "stranger opens a reference file")
 
-	// the uploader or the owner renames/removes; others cannot
+	// the uploader, the owner or an approver renames/removes; others cannot
 	lid := int64(list["id"].(float64))
 	code, _ = h.do("rita", "PUT", p(fmt.Sprintf("/references/%d", lid)), map[string]any{"note": "mine now"})
-	must(t, code, 403, "reviewer edits")
+	must(t, code, 403, "reviewer edits someone else's")
+	code, _ = h.do("rita", "PUT", p(fmt.Sprintf("/references/%d", int64(ritas["id"].(float64)))), map[string]any{"note": "my notes"})
+	must(t, code, 200, "reviewer edits own")
+	code, _ = h.do("oscar", "DELETE", p(fmt.Sprintf("/references/%d", int64(ritas["id"].(float64)))), nil)
+	must(t, code, 403, "observer removes")
+	code, _ = h.do("ben", "DELETE", p(fmt.Sprintf("/references/%d", int64(ritas["id"].(float64)))), nil)
+	must(t, code, 204, "approver removes a reviewer's file")
 	code, out := h.do("ben", "PUT", p(fmt.Sprintf("/references/%d", lid)), map[string]any{"filename": "Checklist v2.xlsx", "note": "Tick every row"})
 	must(t, code, 200, "approver edits own")
 	if out["filename"] != "Checklist v2.xlsx" || out["note"] != "Tick every row" {
 		t.Fatalf("edited: %v", out)
 	}
-	code, _ = h.do("ben", "DELETE", p(fmt.Sprintf("/references/%d", int64(guide["id"].(float64)))), nil)
-	must(t, code, 403, "approver removes the owner's file")
 	code, _ = h.do("olga", "DELETE", p(fmt.Sprintf("/references/%d", lid)), nil)
 	must(t, code, 204, "owner removes the approver's file")
 	code, _ = h.do("olga", "GET", p(fmt.Sprintf("/references/%d/file", lid)), nil)

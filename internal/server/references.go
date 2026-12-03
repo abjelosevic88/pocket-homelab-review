@@ -20,17 +20,18 @@ import (
 // Reference files: guidelines, checklists, templates, an earlier contract —
 // helper files that go with a review. They are read alongside the document
 // but are not under review: no revisions, no comments on them, no compare.
-// Any kind of file. The owner and approvers add them; the owner or whoever
-// added one renames or removes it.
+// Any kind of file. Everyone who takes part (owner, approvers, reviewers)
+// adds them; the owner, an approver or whoever added one renames or removes
+// it. Observers open and download them.
 
 const maxReferences = 30
 
-// canAddReference: the people who set the rules of the review.
-func canAddReference(rv *store.Review) bool { return canModerate(rv) }
+// canAddReference: everyone who takes part; observers only read.
+func canAddReference(rv *store.Review) bool { return canComment(rv) }
 
-// canChangeReference: the owner, or whoever added the file.
+// canChangeReference: the owner or an approver, or whoever added the file.
 func canChangeReference(rv *store.Review, f *store.ReferenceFile, uid int64) bool {
-	return rv.MyRole == store.RoleOwner || (f.UploadedBy == uid && canAddReference(rv))
+	return canModerate(rv) || (f.UploadedBy == uid && canAddReference(rv))
 }
 
 // inlineReference lists what the browser may show in place; everything else
@@ -107,7 +108,7 @@ func (s *Server) handleUploadReference(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	rv := reviewFrom(ctx)
 	if !canAddReference(rv) {
-		writeErr(w, http.StatusForbidden, "only the owner and approvers add reference files")
+		writeErr(w, http.StatusForbidden, "observers can open reference materials but not add them")
 		return
 	}
 	if !s.mustTakeComments(w, rv) {
@@ -201,7 +202,7 @@ func (s *Server) handleUpdateReference(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !canChangeReference(rv, ref, actorID(ctx)) {
-		writeErr(w, http.StatusForbidden, "only the owner or whoever added it can change a reference file")
+		writeErr(w, http.StatusForbidden, "only the owner, an approver or whoever added it can change it")
 		return
 	}
 	if !s.mustTakeComments(w, rv) {
@@ -243,7 +244,7 @@ func (s *Server) handleDeleteReference(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !canChangeReference(rv, ref, actorID(ctx)) {
-		writeErr(w, http.StatusForbidden, "only the owner or whoever added it can remove a reference file")
+		writeErr(w, http.StatusForbidden, "only the owner, an approver or whoever added it can remove it")
 		return
 	}
 	if !s.mustTakeComments(w, rv) {
