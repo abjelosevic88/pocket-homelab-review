@@ -3,7 +3,7 @@ import { api, upload, V1 } from '../lib/api'
 import { useApp } from '../lib/app-context'
 import type { ReferenceFile, Review } from '../lib/types'
 import { ago, fmtBytes, fmtDateTime, plural } from '../lib/format'
-import { Field, MenuButton, Modal, useToast } from './ui'
+import { Field, MenuButton, useToast } from './ui'
 import { Icon } from './icons'
 
 // Reference files: guidelines, checklists, templates — helper files that go
@@ -44,7 +44,7 @@ export function FilesDrop({ files, onPick, disabled, hint }: { files: File[]; on
       onDrop={e => { e.preventDefault(); setDrag(false); if (!disabled && e.dataTransfer.files.length) onPick([...e.dataTransfer.files]) }}>
       <span className="drop-ico" aria-hidden><Icon name="paperclip" size={20} /></span>
       {files.length ? <><b>{files.length === 1 ? files[0].name : plural(files.length, 'file')}</b><span className="muted">{fmtBytes(files.reduce((n, f) => n + f.size, 0))} · click or drop to change</span></>
-        : <><b>Drop guidelines, checklists or other files</b><span className="muted">{hint || 'any kind of file · or click to choose'}</span></>}
+        : <><b>Drop guidelines, checklists or templates</b><span className="muted">{hint || 'any kind of file · or click to choose'}</span></>}
       <input ref={input} type="file" multiple hidden onChange={e => { if (e.target.files?.length) onPick([...e.target.files]); e.target.value = '' }} />
     </div>
   )
@@ -67,7 +67,7 @@ export function References({ review, reload }: { review: Review; reload: () => v
     setBusy(true); setProgress(0)
     const n = await uploadReferences(review.id, files, note.trim(), setProgress, msg => toast(msg, 'err'))
     setBusy(false)
-    if (n) toast(n === 1 ? 'File added' : `${n} files added`)
+    if (n) toast(n === 1 ? 'Added' : `${n} files added`)
     setFiles([]); setNote(''); reload()
   }
   const remove = async (r: ReferenceFile) => {
@@ -77,12 +77,13 @@ export function References({ review, reload }: { review: Review; reload: () => v
 
   return (
     <>
-      <p className="muted small hint"><Icon name="info" size={14} /><span>Guidelines, checklists and other helper files for this review. They are read alongside the document, not reviewed: no revisions, no comments, no compare.</span></p>
-      {refs.length === 0 && <p className="muted small">{canAdd ? 'No reference files yet.' : 'No reference files.'}</p>}
+      <p className="muted small hint"><Icon name="info" size={14} /><span>Guidelines, checklists, templates and other material to read alongside the document. They are not under review: no revisions, no comments, no compare.</span></p>
+      {refs.length === 0 && <p className="muted small">{canAdd ? 'Nothing here yet.' : 'No reference materials for this review.'}</p>}
       {refs.length > 0 && (
         <ul className="ref-list">
           {refs.map(r => {
             const viewable = VIEWABLE.has(r.mime)
+            if (editing?.id === r.id) return <li key={r.id}><EditReference r={r} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} /></li>
             return (
               <li key={r.id}>
                 <span className="ref-ico"><Icon name={fileIcon(r.mime)} size={18} /></span>
@@ -115,7 +116,6 @@ export function References({ review, reload }: { review: Review; reload: () => v
           </>}
         </div>
       )}
-      {editing && <EditReference r={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); reload() }} />}
     </>
   )
 }
@@ -128,12 +128,10 @@ function EditReference({ r, onClose, onDone }: { r: ReferenceFile; onClose: () =
     try { await api.put(`${V1}/reviews/${r.review_id}/references/${r.id}`, f); toast('Saved'); onDone() } catch (e) { toast((e as Error).message, 'err') }
   }
   return (
-    <Modal title="Reference file" onClose={onClose}>
-      <form onSubmit={save} className="grid" style={{ gap: 12 }}>
+    <form onSubmit={save} className="grid grow" style={{ gap: 10 }}>
         <Field label="Name"><input value={f.filename} onChange={e => setF({ ...f, filename: e.target.value })} required maxLength={200} autoFocus /></Field>
-        <Field label="Note" help="Optional"><textarea rows={3} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} maxLength={1000} /></Field>
-        <div className="form-actions"><button type="button" className="btn" onClick={onClose}>Cancel</button><button type="submit" className="btn primary">Save</button></div>
-      </form>
-    </Modal>
+        <Field label="Note" help="Optional"><textarea rows={2} value={f.note} onChange={e => setF({ ...f, note: e.target.value })} maxLength={1000} /></Field>
+        <div className="form-actions"><button type="button" className="btn sm" onClick={onClose}>Cancel</button><button type="submit" className="btn primary sm">Save</button></div>
+    </form>
   )
 }

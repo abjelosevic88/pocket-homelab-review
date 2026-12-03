@@ -141,7 +141,7 @@ export function NewReview({ onClose }: { onClose: () => void }) {
           ))}</ul>}
           <PersonPicker users={users} exclude={[user!.id, ...people.map(p => p.user_id || 0)]} onAdd={p => setPeople(ps => [...ps, p])} />
         </Field>
-        <Field group label="Reference files" help="Optional. Guidelines, checklists or templates for the reviewers — shown with the review, not reviewed themselves. You can add more later.">
+        <Field group label="Reference materials" help="Optional. Guidelines, checklists or templates for the reviewers to read alongside the document — not reviewed themselves. You can add more later from the Reference button.">
           <FilesDrop files={refs} onPick={fs => setRefs(fs.slice(0, 30))} disabled={busy} />
         </Field>
         {busy && <div className="bar lg"><span className="fill" style={{ width: `${Math.round(progress * 100)}%` }} /></div>}

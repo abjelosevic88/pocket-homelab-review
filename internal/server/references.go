@@ -187,7 +187,7 @@ func (s *Server) handleUploadReference(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ref.UploaderName = displayName(userFrom(ctx))
-	s.event(ctx, rv, store.Event{Kind: "reference.added", Summary: "Added reference file " + name}, "review")
+	s.event(ctx, rv, store.Event{Kind: "reference.added", Summary: "Added reference material " + name}, "review")
 	writeJSON(w, http.StatusCreated, ref)
 }
 
@@ -254,7 +254,7 @@ func (s *Server) handleDeleteReference(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.removeReferenceFileIfUnused(r, ref.StoragePath)
-	s.event(ctx, rv, store.Event{Kind: "reference.removed", Summary: "Removed reference file " + ref.Filename}, "review")
+	s.event(ctx, rv, store.Event{Kind: "reference.removed", Summary: "Removed reference material " + ref.Filename}, "review")
 	w.WriteHeader(http.StatusNoContent)
 }
 
